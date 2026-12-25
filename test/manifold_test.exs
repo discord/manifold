@@ -173,4 +173,21 @@ defmodule ManifoldTest do
       assert_next_receive({^pid, ^message}, 1000)
     end
   end
+
+  test "partitioner keeps delivering after a worker exits" do
+    {:ok, partitioner} = Manifold.Partitioner.start_link(1)
+
+    for {_, worker, _, _} <- GenServer.call(partitioner, :which_children) do
+      Process.exit(worker, :kill)
+    end
+
+    # Give the partitioner time to handle the exits and start replacements.
+    Process.sleep(50)
+    workers = GenServer.call(partitioner, :which_children)
+    assert length(workers) == 2
+
+    Manifold.Partitioner.send(partitioner, [self()], :hello)
+    assert_receive :hello, 1000
+    assert Process.alive?(partitioner)
+  end
 end
