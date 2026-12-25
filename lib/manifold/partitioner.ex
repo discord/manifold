@@ -95,8 +95,12 @@ defmodule Manifold.Partitioner do
       state
       |> Tuple.to_list()
       |> Enum.map(fn
-        ^pid -> Worker.start_link()
-        pid -> pid
+        ^pid ->
+          {:ok, new_pid} = Worker.start_link()
+          new_pid
+
+        pid ->
+          pid
       end)
       |> List.to_tuple()
 
